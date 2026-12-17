@@ -25,7 +25,7 @@ Other write methods (`printstring`, `writebytesChinese`) still write on the main
 `.github/workflows/sync-upstream.yml` runs every Monday (and on demand from the Actions tab):
 
 1. It fast-forwards `main` to upstream `main`.
-2. If `ting` doesn't have those commits yet, it opens a PR from `main` into `ting` and requests reviewers.
+2. If `ting` doesn't have those commits yet, it opens a PR from `main` into `ting` and requests reviewers. The org currently blocks Actions from opening PRs, so until an admin allows that, it opens an issue with the new commits and a link to open the PR by hand.
 
 Merge that PR with **Create a merge commit** (squash and rebase are turned off), so the patches above stay on top. If the PR shows conflicts, resolve them in the PR and keep both changes marked `Ting patch`.
 

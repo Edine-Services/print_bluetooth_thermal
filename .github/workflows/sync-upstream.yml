@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   sync:
@@ -38,7 +39,20 @@ jobs:
             echo "A sync PR is already open."
             exit 0
           fi
-          gh pr create --base ting --head main \
-            --title "chore: merge upstream print_bluetooth_thermal changes" \
-            --body "Upstream has new commits. Merge with **Create a merge commit** so the Ting patches stay, and resolve any conflict keeping both changes marked \`Ting patch\`. See TING_PATCHES.md. The vendor app only picks this up when its pubspec ref is moved."
-          gh pr edit main --add-reviewer AhamedZimaam,Thanisthani || echo "Could not request reviewers."
+          title="chore: merge upstream print_bluetooth_thermal changes"
+          body="Upstream has new commits. Merge with **Create a merge commit** so the Ting patches stay, and resolve any conflict keeping both changes marked \`Ting patch\`. See TING_PATCHES.md. The vendor app only picks this up when its pubspec ref is moved."
+          if gh pr create --base ting --head main --title "$title" --body "$body"; then
+            gh pr edit main --add-reviewer AhamedZimaam,Thanisthani || echo "Could not request reviewers."
+            exit 0
+          fi
+          # The org can block Actions from opening PRs; raise an issue instead.
+          if [ -n "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[].number')" ]; then
+            echo "A sync issue is already open."
+            exit 0
+          fi
+          gh issue create --title "$title" --assignee Aamir-97 --body "$body
+
+          Open the PR: https://github.com/${{ github.repository }}/compare/ting...main?expand=1
+
+          New upstream commits:
+          $(git log --oneline origin/ting..HEAD)"
