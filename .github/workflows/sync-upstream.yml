@@ -1,0 +1,44 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fast-forward main to upstream
+        run: |
+          git remote add upstream https://github.com/andresperezmelo/print_bluetooth_thermal.git
+          git fetch upstream main
+          git merge --ff-only upstream/main
+          git push origin main
+
+      - name: Open a PR from main into ting
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin ting
+          if git merge-base --is-ancestor HEAD origin/ting; then
+            echo "ting already has upstream main."
+            exit 0
+          fi
+          if [ -n "$(gh pr list --base ting --head main --state open --json number --jq '.[].number')" ]; then
+            echo "A sync PR is already open."
+            exit 0
+          fi
+          gh pr create --base ting --head main \
+            --title "chore: merge upstream print_bluetooth_thermal changes" \
+            --body "Upstream has new commits. Merge with **Create a merge commit** so the Ting patches stay, and resolve any conflict keeping both changes marked \`Ting patch\`. See TING_PATCHES.md. The vendor app only picks this up when its pubspec ref is moved."
+          gh pr edit main --add-reviewer AhamedZimaam,Thanisthani || echo "Could not request reviewers."
