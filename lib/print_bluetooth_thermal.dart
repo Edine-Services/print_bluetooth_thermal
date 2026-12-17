@@ -53,9 +53,10 @@ class PrintBluetoothThermal {
         final List result = await _channel.invokeMethod('pairedbluetooths');
         //if(kDebugMode) print("llego: $result");
         for (String item in result) {
-          List<String> info = item.split("#");
-          String name = info[0];
-          String mac = info[1];
+          // Ting patch: names may contain '#'; the address follows the last one.
+          final int split = item.lastIndexOf("#");
+          String name = item.substring(0, split);
+          String mac = item.substring(split + 1);
           items.add(BluetoothInfo(name: name, macAdress: mac));
         }
       } on PlatformException catch (e) {

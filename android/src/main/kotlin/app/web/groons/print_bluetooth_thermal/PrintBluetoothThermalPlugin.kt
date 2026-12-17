@@ -283,28 +283,35 @@ class PrintBluetoothThermalPlugin : FlutterPlugin, MethodCallHandler, ActivityAw
             return
         }
 
-        try {
-            val bytes = ByteArray(lista.size + 1)
-            bytes[0] = '\n'.code.toByte()
-            for (i in lista.indices) {
-                bytes[i + 1] = lista[i].toByte()
-            }
+        // Ting patch: a stalled printer (cover open, out of paper) blocks the
+        // socket write, so write on the IO thread and reply on the main one.
+        pluginScope.launch {
+            val written = withContext(Dispatchers.IO) {
+                try {
+                    val bytes = ByteArray(lista.size + 1)
+                    bytes[0] = '\n'.code.toByte()
+                    for (i in lista.indices) {
+                        bytes[i + 1] = lista[i].toByte()
+                    }
 
-            val chunkSize = 16 * 1024 // 16 KB
-            val total = bytes.size
-            var offset = 0
+                    val chunkSize = 16 * 1024 // 16 KB
+                    val total = bytes.size
+                    var offset = 0
 
-            while (offset < total) {
-                val end = minOf(offset + chunkSize, total)
-                stream.write(bytes, offset, end - offset)
-                stream.flush()
-                offset = end
+                    while (offset < total) {
+                        val end = minOf(offset + chunkSize, total)
+                        stream.write(bytes, offset, end - offset)
+                        stream.flush()
+                        offset = end
+                    }
+                    true
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error al imprimir bytes: ${e.message}", e)
+                    false
+                }
             }
-            result.success(true)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error al imprimir bytes: ${e.message}", e)
-            disconnect()
-            result.success(false)
+            if (!written) disconnect()
+            result.success(written)
         }
     }
 
